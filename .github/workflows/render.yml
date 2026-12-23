@@ -1,0 +1,57 @@
+name: render
+on: {push: {branches: [main]}}
+permissions: {contents: read}
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    outputs: {mode: "${{ steps.m.outputs.mode }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - id: m
+        run: echo "mode=$(cat mode.txt)" >> $GITHUB_OUTPUT
+      - id: c
+        uses: actions/cache@v4
+        with: {path: data, key: "data-${{ hashFiles('fetch.py', 'borders.py') }}"}
+      - if: steps.c.outputs.cache-hit != 'true'
+        uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - if: steps.c.outputs.cache-hit != 'true'
+        run: pip install -q numpy scipy pillow opencv-python-headless cartopy shapely && python fetch.py && python borders.py && ls -la data
+      - uses: actions/upload-artifact@v4
+        with: {name: data, path: data, retention-days: 3, compression-level: 0}
+  stills:
+    needs: data
+    if: needs.data.outputs.mode == 'stills'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: {i: [0,1,2,3,4,5]}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11', cache: pip, cache-dependency-path: render.txt}
+      - run: pip install -q -r render.txt
+      - uses: actions/download-artifact@v4
+        with: {name: data, path: data}
+      - run: python film.py --stills out .5 2 $(awk "NR%6==${{ matrix.i }}" stills.txt | tr '\n' ' ')
+      - uses: actions/upload-artifact@v4
+        with: {name: "s${{ matrix.i }}", path: out, retention-days: 3, compression-level: 0}
+  parts:
+    needs: data
+    if: needs.data.outputs.mode == 'film'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: {i: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11', cache: pip, cache-dependency-path: render.txt}
+      - run: pip install -q -r render.txt
+      - uses: actions/download-artifact@v4
+        with: {name: data, path: data}
+      - run: python film.py --chunk ${{ matrix.i }} 20 $(printf 'p%02d.mp4' ${{ matrix.i }})
+      - uses: actions/upload-artifact@v4
+        with: {name: "p${{ matrix.i }}", path: "p*.mp4", retention-days: 3, compression-level: 0}
