@@ -12,14 +12,14 @@ TM = json.load(open(os.path.join(HERE, "times.json"))); CUT = TM["cut"]; DUR = C
 DAY = daynum(date(2026, 5, 10))
 def ez(x): x = min(max(x, 0.), 1.); return x * x * (3 - 2 * x)
 def mix(a, b, u): return tuple(p + (q - p) * u for p, q in zip(a, b))
-def clock(t): return 15 * 60 + 10 + 285 * (t / DUR) ** 1.25            # the light goes as the centuries do
+def clock(t): return 16 * 60 + 45 + 185 * (t / DUR) ** 1.3            # the light goes as the centuries do
 #  lat lon heading tilt distance fov cy: one long move, eased through these at the film's own beats
 KEYS = [(TM["key"][i], c) for i, c in enumerate([
-    (54.6, -4.6, -10, 44, .40, 34, 1080), (54.5, -4.3, -4, 40, .345, 34, 1080), (54.6, -4.0, 2, 38, .335, 34, 1080),
-    (54.7, -4.2, 6, 38, .32, 34, 1080), (52.55, -3.3, 14, 46, .135, 36, 1060), (52.7, -2.9, 6, 44, .165, 36, 1060),
-    (55.0, -3.3, -6, 45, .245, 35, 1080), (55.6, -3.4, -12, 46, .225, 35, 1080), (54.3, -4.6, -4, 40, .315, 34, 1080),
-    (54.0, -5.8, 4, 42, .265, 35, 1080), (54.4, -6.6, 10, 44, .185, 36, 1070), (54.25, -4.6, 2, 48, .070, 38, 1050),
-    (54.3, -4.5, -4, 42, .30, 34, 1080), (54.6, -4.4, -8, 40, .37, 34, 1080)])]
+    (54.6, -4.3, -10, 44, .33, 34, 1110), (54.7, -4.0, -4, 41, .285, 34, 1110), (54.8, -3.9, 2, 39, .275, 34, 1110),
+    (54.7, -4.0, 6, 39, .285, 34, 1110), (52.55, -3.1, 14, 46, .135, 36, 1080), (52.7, -2.7, 6, 44, .165, 36, 1080),
+    (55.0, -3.2, -6, 45, .235, 35, 1100), (55.4, -3.4, -12, 46, .225, 35, 1100), (54.5, -4.3, -4, 41, .275, 34, 1110),
+    (54.3, -5.0, 4, 42, .275, 35, 1110), (54.2, -5.6, 10, 44, .215, 36, 1100), (54.25, -4.6, 2, 48, .070, 38, 1080),
+    (54.5, -4.2, -4, 42, .26, 34, 1110), (54.6, -4.2, -8, 41, .33, 34, 1110)])]
 @lru_cache(1)
 def spline():
     from scipy.interpolate import PchipInterpolator
@@ -27,7 +27,7 @@ def spline():
 def camera(t):
     # averaged over most of a second, so the joins between moves are never felt
     q = np.linspace(-.55, .55, 23); w = np.cos(q / .55 * np.pi / 2) ** 2 + 1e-6; v = (spline()(np.clip(t + q, KEYS[0][0], KEYS[-1][0])) * w[:, None]).sum(0) / w.sum(); v[4] = np.exp(v[4]); return orbit(*v)
-GOLD, CORAL, VIOLET, GREEN, ROSE = (255, 184, 92), (250, 112, 80), (136, 142, 250), (70, 200, 150), (250, 214, 110)
+GOLD, CORAL, VIOLET, GREEN, ROSE = (255, 184, 92), (250, 112, 80), (136, 142, 250), (74, 200, 156), (244, 138, 186)
 UK4 = {"E": CORAL, "S": VIOLET, "W": GREEN, "N": ROSE}
 def grp(*g): return [(k, tuple(c)) for k, c in g]
 FOUR = grp(*UK4.items())
@@ -68,15 +68,13 @@ def light(im, cam, t):
         A = was[1] * (1 - u) + now[1] * u; col = (was[0] * (was[1] * (1 - u))[..., None] + now[0] * (now[1] * u)[..., None]) / np.maximum(A, 1e-3)[..., None]
         ed = np.maximum(was[2] * (1 - u), now[2] * u); ec = np.where((now[2] * u > was[2] * (1 - u))[..., None], now[3], was[3]); front = 4 * u * (1 - u) * now[1]
     else: col, A, ed, ec = now; front = 0 * A
-    if i == 3: dim = 1 - ez((t - t0) / 1.2)
-    elif i == 4: dim = ez((t - t0) / 1.2)
-    else: dim = 1.
-    out = np.clip((1 - A) * hit, 0, 1); im = im * (1 - .40 * dim * out)[..., None]
-    l = (im @ np.array([.3, .59, .11], f32)) / 255; l = l[..., None]; lit = np.array(col, f32) * np.clip(.40 + 1.25 * l, 0, 1.25); a = (A * .74)[..., None]; im = im * (1 - a) + lit * a
+    dim = 1 - .5 * (ez((t - E['how']) / 1.2) - ez((t - E['wales']) / 1.2))
+    out = (np.clip(1 - A, 0, 1) * cv2.GaussianBlur(hit.astype(f32), (0, 0), 7 * s) * dim)[..., None]; im = im * (1 - out * np.array((.50, .42, .24), f32))
+    l = (im @ np.array([.3, .59, .11], f32)) / 255; l = l[..., None]; lit = np.array(col, f32) * np.clip(.40 + 1.25 * l, 0, 1.25); a = (A * .62)[..., None]; im = im * (1 - a) + lit * a
     im += (front * 60)[..., None] * np.array((1, .9, .75), f32)
-    g = cv2.GaussianBlur(ed, (0, 0), 9 * s)[..., None]; e = ed[..., None] * .85; im = im * (1 - e) + (ec * .45 + 255 * .55) * e + g * ec * .50
+    g = cv2.GaussianBlur(ed, (0, 0), 8 * s)[..., None]; e = ed[..., None] * .80; im = im * (1 - e) + (ec * .45 + 255 * .55) * e + g * ec * .34
     return np.clip(im, 0, 255)
-KW = dict(skyw=.42, tau=.014, deep=.36, expo=1.42, glint=.30, wave=.45, grain=.003, lift=.25)
+KW = dict(skyw=.42, tau=.014, deep=.36, expo=1.42, glint=.30, wave=.18, grain=.003, lift=.25)
 def plate(t, scale=1., SS=2):
     cam = camera(t); return light(shade(cam, DAY, clock(t), T=t, SS=SS, scale=scale, **KW), cam, t).astype(np.uint8)
 def main():
