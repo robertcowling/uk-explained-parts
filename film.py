@@ -18,7 +18,7 @@ KEYS = [(TM["key"][i], c) for i, c in enumerate([
     (54.6, -4.3, -10, 44, .33, 34, 1110), (54.7, -4.0, -4, 41, .285, 34, 1110), (54.8, -3.9, 2, 39, .275, 34, 1110),
     (54.7, -4.0, 6, 39, .285, 34, 1110), (52.55, -3.1, 14, 46, .135, 36, 1080), (52.7, -2.7, 6, 44, .165, 36, 1080),
     (55.0, -3.2, -6, 45, .235, 35, 1100), (55.4, -3.4, -12, 46, .225, 35, 1100), (54.5, -4.3, -4, 41, .275, 34, 1110),
-    (54.3, -5.0, 4, 42, .275, 35, 1110), (54.2, -5.6, 10, 44, .215, 36, 1100), (54.25, -4.6, 2, 48, .070, 38, 1080),
+    (54.3, -5.0, 4, 42, .275, 35, 1110), (54.3, -4.7, 10, 43, .245, 36, 1100), (54.25, -4.6, 2, 48, .070, 38, 1080),
     (54.5, -4.2, -4, 42, .26, 34, 1110), (54.6, -4.2, -8, 41, .33, 34, 1110)])]
 @lru_cache(1)
 def spline():
@@ -70,11 +70,11 @@ def light(im, cam, t):
     else: col, A, ed, ec = now; front = 0 * A
     dim = 1 - .5 * (ez((t - E['how']) / 1.2) - ez((t - E['wales']) / 1.2))
     out = (np.clip(1 - A, 0, 1) * cv2.GaussianBlur(hit.astype(f32), (0, 0), 7 * s) * dim)[..., None]; im = im * (1 - out * np.array((.50, .42, .24), f32))
-    l = (im @ np.array([.3, .59, .11], f32)) / 255; l = l[..., None]; lit = np.array(col, f32) * np.clip(.40 + 1.25 * l, 0, 1.25); a = (A * .62)[..., None]; im = im * (1 - a) + lit * a
+    l = (im @ np.array([.3, .59, .11], f32)) / 255; l = l[..., None]; lit = np.array(col, f32) * np.clip(.40 + 1.25 * l, 0, 1.25); a = (A * .57)[..., None]; im = im * (1 - a) + lit * a
     im += (front * 60)[..., None] * np.array((1, .9, .75), f32)
     g = cv2.GaussianBlur(ed, (0, 0), 8 * s)[..., None]; e = ed[..., None] * .80; im = im * (1 - e) + (ec * .45 + 255 * .55) * e + g * ec * .34
     return np.clip(im, 0, 255)
-KW = dict(skyw=.42, tau=.014, deep=.36, expo=1.42, glint=.30, wave=.18, grain=.003, lift=.25)
+KW = dict(skyw=.42, tau=.014, deep=.36, expo=1.42, glint=.10, wave=.08, grain=.003, lift=.25)
 def plate(t, scale=1., SS=2):
     cam = camera(t); return light(shade(cam, DAY, clock(t), T=t, SS=SS, scale=scale, **KW), cam, t).astype(np.uint8)
 def main():
